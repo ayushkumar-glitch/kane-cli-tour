@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kane CLI tour</title>
+<meta name="claude:search" content="A full-screen simulated terminal that replays a Kane CLI session in eight plain steps: install, sign in, test a website in plain English, pick up a value from the page, let AI write test cases, run a saved test, run them all and view step screenshots. Press Enter to run each command or Space to autoplay. It looks like a dark macOS terminal with a tmux-style status bar, like an interactive CLI demo.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* VOICE a real terminal session, nothing around it
+   IDEA a macOS terminal window running zsh inside tmux, recorded and replayable
+   PICTURE the scrollback itself: typed commands, spinners resolving, verdict bar
+   COLOUR graphite window, soft white text, periwinkle rook accent, pass green, fail red, unable amber
+   TYPE JetBrains Mono only
+   LAYOUT window fills the viewport; scrollback grows above a live prompt; tmux status bar pinned at the bottom; phone drops the chrome margins */
+:root{color-scheme:dark;--bg:#07080c;--win:#0f1016;--bar:#1b1d27;--fg:#d8dbe4;--dim:#6c7184;--acc:#a3abff;--usr:#7fd28f;--dir:#73b7ff;--g:#4fc78e;--r:#ff6f6f;--y:#e9c44e;--sel:#2b2f47}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#151826 0%,var(--bg) 60%);color:var(--fg);font:14px/1.55 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow:hidden;padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.win{height:100%;max-width:1240px;margin:0 auto;display:flex;flex-direction:column;background:var(--win);border:1px solid #2a2d3c;border-radius:11px;overflow:hidden;box-shadow:0 30px 80px -30px #000,0 0 0 .5px #ffffff10 inset}
+.tb{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;background:linear-gradient(#22242f,#1b1d27);border-bottom:1px solid #2a2d3c;color:#9aa0b4;font-size:12.5px}
+.tb i{width:12px;height:12px;border-radius:50%;flex:none}
+.tb i:nth-child(1){background:#ff5f57}.tb i:nth-child(2){background:#febc2e}.tb i:nth-child(3){background:#28c840}
+.tb span{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:52px}
+#out{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 16px 18px;cursor:text;scrollbar-color:#34384c transparent}
+#out ::selection{background:var(--sel)}
+.l{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.55em}
+.u{color:var(--usr)}.w{color:var(--dir)}.c{color:var(--fg)}.k{color:var(--acc)}.d{color:var(--dim)}.ok{color:var(--g)}.ko{color:var(--r)}.uv{color:var(--y)}.b{font-weight:700;color:#fff}
+.cm{color:var(--dim)}
+.cm b{color:var(--acc);font-weight:500}
+.ghost{color:#4d5266}
+.caret{display:inline-block;width:.62em;height:1.2em;vertical-align:-.24em;background:var(--fg);margin-left:1px}
+.on .caret{animation:bl 1.05s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.hint{color:#4d5266}
+.art{color:var(--acc);line-height:1.05}
+.tw{overflow-x:auto;white-space:normal}
+table{border-collapse:collapse;margin:2px 0}
+th{color:var(--dim);font-weight:400;text-align:left;padding:0 22px 0 0;border-bottom:1px solid #2a2d3c}
+td{padding:0 22px 0 0;white-space:nowrap}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.vb{display:flex;height:12px;max-width:440px;margin:6px 0 2px;border-radius:2px;overflow:hidden}
+.vb span{height:100%}
+.st{flex:none;display:flex;align-items:stretch;height:30px;background:var(--bar);border-top:1px solid #2a2d3c;font-size:12.5px;line-height:30px}
+.st .ses{flex:none;background:var(--acc);color:#10121c;font-weight:700;padding:0 10px}
+.tabs{flex:1;display:flex;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none}
+.row{display:flex;max-width:680px}.row .tm{margin-left:auto;padding-left:2ch;flex:none}
+.hr{white-space:nowrap;overflow:hidden}
+.st button{font:inherit;color:#9aa0b4;background:none;border:0;padding:0 9px;cursor:pointer;white-space:nowrap;height:30px}
+.st button:hover{color:#fff;background:#262938}
+.st button:focus-visible{outline:1px solid var(--acc);outline-offset:-2px}
+.tabs button.on{color:#10121c;background:var(--g);font-weight:700}
+.tabs button.done{color:var(--fg)}
+.keys{flex:none;display:flex;border-left:1px solid #2a2d3c}
+.keys button.act{color:var(--g)}
+#kb{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}
+@media(max-width:700px){body{padding:0}.win{border-radius:0;border:0}#out{padding:10px 10px 14px;font-size:12px}.tb span{padding-right:0}.kx{display:none}.st{height:44px;line-height:44px}.st button{height:44px;padding:0 12px}}
+@media(prefers-reduced-motion:reduce){.on .caret{animation:none}}
+</style>
+</head>
+<body>
+<div class="win" role="application" aria-label="Simulated terminal running the Kane CLI tour">
+  <div class="tb"><i></i><i></i><i></i><span id="ttl">dev — kane-cli — ~/demo-store</span></div>
+  <div id="out" role="log" aria-live="polite"></div>
+  <div class="st">
+    <div class="ses">[tour]</div>
+    <nav class="tabs" id="tabs" aria-label="Jump to step"></nav>
+    <div class="keys">
+      <button id="bRun" title="Run the suggested command (Enter)">⏎ run</button>
+      <button id="bAuto" title="Autoplay (Space)" aria-pressed="false">␣ auto</button>
+      <button id="bSpd" class="kx" title="Speed">2×</button>
+      <button id="clk" class="kx" tabindex="-1" aria-hidden="true"></button>
+    </div>
+  </div>
+</div>
+<input id="kb" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Terminal input">
+<script>
+{
+const ok=s=>`<span class="ok">✓</span> ${s}`,ko=s=>`<span class="ko">✗</span> ${s}`,uv=s=>`<span class="uv">◌</span> ${s}`;
+const sc=(id,t,v,s)=>['sp',`${id} ${t}`,700+([...id].reduce((x,c)=>x+c.charCodeAt(0),0)*97)%900,`<span class="row"><span>${(v=='p'?ok:v=='f'?ko:uv)(id+' '+t)}</span><span class="tm d">${s}</span></span>`];
+const CFG={
+ dir:'~/demo-store',ttl:'dev — kane-cli — ~/demo-store',cli:'kane-cli',pwd:'/Users/dev/demo-store',
+ ls:'<span class="w">.testmuai</span>  <span class="w">src</span>  package.json  README.md',
+ cliHelp:'kane-cli — test websites by describing them in plain English\n\n  run · generate · testmd · testrun · evidence · login · whoami\n  <span class="d">kane-cli &lt;command&gt; --help for options</span>',
+ welcome:['Welcome to the Kane CLI tour. Kane CLI tests websites from plain-English instructions.','This is a sample session on a demo online store.','Press <b>Enter</b> to run each command, or <b>Space</b> to play it all.'],
+ done:'You installed Kane CLI, tested a site in plain English, let AI write the tests and ran them all.',
+ steps:[
+ {id:'install',nm:'install',t:'Install Kane CLI',about:['One command installs Kane CLI.','You only need Node.js and Chrome on your computer.'],cmds:[
+  {c:'npm install -g @testmuai/kane-cli',o:[['pb','downloading @testmuai/kane-cli'],['o','added 1 package in 6s']]},
+  {c:'kane-cli --version',o:[['o','0.10.4']]}]},
+ {id:'sign-in',nm:'login',t:'Sign in',about:['Sign in with your TestMu AI account.','Your tests and results are kept in a project in Test Manager.'],cmds:[
+  {c:'kane-cli login',o:[['d','opening the sign-in page in your browser…'],['sp','waiting for you to sign in',1400,ok('signed in as <span class="k">dev@example.com</span>')],['qa','Save your tests in project "Demo Store", folder "Smoke tests"?','yes'],['o',ok('project and folder set')]]}]},
+ {id:'run',nm:'run',t:'Test a website in plain English',about:['Describe what to check, the way you would tell a teammate.','Kane CLI opens a real browser and does it step by step.'],cmds:[
+  {c:'kane-cli run "Go to demo-store.example.com, search for headphones and verify results appear"',o:[['d','opening Chrome…'],
+   ['sp','step 1',1000,ok('1  opened demo-store.example.com')],['sp','step 2',1000,ok('2  typed "headphones" into the search box')],['sp','step 3',800,ok('3  pressed Enter')],['sp','step 4',1200,ok('4  checked that results appear — 12 products are showing')],
+   ['',''],['o','<span class="ok b">● Passed</span>  · 4 steps · 18s'],['d','  full details and screenshots are in your KaneAI dashboard']]}]},
+ {id:'store',nm:'remember',t:'Pick up a value from the page',about:['Say "store … as" and Kane CLI keeps what it finds.','Handy for prices, order numbers or confirmation messages.'],cmds:[
+  {c:'kane-cli run "Open the first headphones result and store its price as \'price\'"',o:[['d','opening Chrome…'],
+   ['sp','step 1',1000,ok('1  opened the first result: Wave Pro Headphones')],['sp','step 2',1100,ok('2  found the price and stored it')],
+   ['',''],['o','<span class="ok b">● Passed</span>  · 2 steps · 11s'],['',''],['tbl','<table><tr><th>what was found</th><th>value</th></tr><tr><td class="k">price</td><td>$79.99</td></tr></table>']]}]},
+ {id:'generate',nm:'generate',t:'Let AI write the test cases',about:['Describe a feature in one line and Kane CLI writes the test cases for you.','No browser is needed for this part.'],cmds:[
+  {c:'kane-cli generate "checkout on the demo store"',o:[['sp','thinking about checkout',1600,'Kane CLI wrote <span class="k">3 scenarios</span> with 7 test cases:'],['',''],
+   ['o','<span class="b">Guest checkout</span>'],['o','  <span class="ok">positive</span>  pay as a guest with a valid card'],['o','  <span class="ko">negative</span>  a declined card shows an error'],['o','  <span class="uv">edge</span>      an empty cart cannot go to checkout'],
+   ['o','<span class="b">Discount codes</span>'],['o','  <span class="ok">positive</span>  a valid code lowers the total'],['o','  <span class="ko">negative</span>  an expired code shows an error'],
+   ['o','<span class="b">Delivery address</span>'],['o','  <span class="ok">positive</span>  a saved address is filled in'],['o','  <span class="ko">negative</span>  a missing postcode is flagged'],
+   ['',''],['d','  want changes? add --refine with what to change · keep them: --save']]},
+  {c:'kane-cli generate --save --req r_7f2c',o:[['sp','saving',900,ok('saved 7 tests to <span class="k">.testmuai/tests/</span>')]]}]},
+ {id:'testmd',nm:'saved-test',t:'Run a saved test',about:['A saved test is a plain text file you can read and edit.','The first run uses AI. After that it replays from memory: faster and free.'],cmds:[
+  {c:'cat .testmuai/tests/guest_checkout_test.md',o:[['d','---'],['d','mode: testing'],['d','---'],['o','<span class="b"># Guest checkout</span>'],['',''],['o','<span class="k">## Add headphones to the cart</span>'],['o','Open demo-store.example.com and add Wave Pro Headphones to the cart.'],['',''],['o','<span class="k">## Pay as a guest</span>'],['o','Check out as a guest and pay with the test card.'],['o','Verify the page says "Thank you for your order".']]},
+  {c:'kane-cli testmd run .testmuai/tests/guest_checkout_test.md',o:[['d','first run: Kane CLI works out each step and saves it'],['sp','step 1',1000,ok('1  added Wave Pro Headphones to the cart')],['sp','step 2',1200,ok('2  checked out as a guest and paid')],['sp','step 3',900,ok('3  checked: "Thank you for your order" is shown')],['',''],['o','<span class="ok b">● Passed</span>  · 3 steps · 41s · steps saved for replay']]},
+  {c:'kane-cli testmd run .testmuai/tests/guest_checkout_test.md ',o:[['d','replaying 3 saved steps — no AI needed'],['sp','replaying',1300,ok('3 of 3 steps replayed')],['',''],['o','<span class="ok b">● Passed</span>  · 9s · <span class="ok">4× faster</span>']]}]},
+ {id:'testrun',nm:'run-all',t:'Run all your tests together',about:['Run the whole folder in one go.','You get one summary and one record of everything that happened.'],cmds:[
+  {c:'kane-cli testrun run .testmuai/tests',o:[['o','running 7 tests…'],['',''],
+   sc('T-1','pay as a guest with a valid card','p','9s'),sc('T-2','a declined card shows an error','p','8s'),sc('T-3','an empty cart cannot go to checkout','p','5s'),sc('T-4','a valid code lowers the total','p','7s'),sc('T-5','an expired code shows an error','f','7s'),sc('T-6','a saved address is filled in','p','6s'),sc('T-7','a missing postcode is flagged','p','6s'),
+   ['',''],['vb',[6,1,0]],['o','<span class="ok">6 passed</span> · <span class="ko">1 failed</span>'],['d','  T-5: no error appeared for the expired code "SUMMER23"']]}]},
+ {id:'evidence',nm:'evidence',t:'See screenshots of every step',about:['Every run keeps a screenshot and log of each step.','Open them in your browser to see exactly what happened.'],cmds:[
+  {c:'kane-cli evidence serve .testmuai/evidence/checkout.evidence',o:[['o','<span class="ok">●</span> viewer  <span class="k">https://evidence.lambdatest.com/?pack=…</span>'],['d','  runs only on your computer · nothing is uploaded'],['d','  press Ctrl+C to stop']]}]}
+ ]};
+const STEPS=CFG.steps;
+const CMDS=[];STEPS.forEach((s,i)=>s.cmds.forEach((c,j)=>CMDS.push({...c,s:i,first:j===0})));
+const $=id=>document.getElementById(id),out=$('out'),kb=$('kb'),tabs=$('tabs');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const PS=`<span class="u">dev@mac</span> <span class="w">${CFG.dir}</span> <span class="k">%</span> `;
+const SPDS=[1,2,4,0];let spd=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2;
+let next=0,step=0,busy=false,auto=false,tok=0,buf='',live=null;const done=new Set();
+const wait=ms=>new Promise(r=>spd?setTimeout(r,ms/spd):r());
+const add=(html,cls='')=>{const d=document.createElement('div');d.className='l'+(cls?' '+cls:'');d.innerHTML=html;out.insertBefore(d,live);scroll();return d};
+const scroll=()=>{out.scrollTop=out.scrollHeight};
+tabs.innerHTML=STEPS.map((s,i)=>`<button data-i="${i}">${i+1}:${s.nm}</button>`).join('');
+function ui(){
+  tabs.querySelectorAll('button').forEach((b,i)=>{b.className=i===step?'on':done.has(i)?'done':'';b.textContent=`${i+1}:${STEPS[i].nm}${i===step?'*':done.has(i)?'-':''}`});
+  tabs.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  $('bAuto').className=auto?'act':'';$('bAuto').setAttribute('aria-pressed',auto);$('bAuto').textContent=auto?'␣ pause':'␣ auto';
+  $('bSpd').textContent=spd?spd+'×':'max';
+  $('ttl').textContent=`${CFG.ttl} — ${STEPS[step].nm} — ${step+1}/${STEPS.length}`}
+function drawLive(){
+  if(!live){live=document.createElement('div');live.className='l on';out.appendChild(live)}
+  const exp=CMDS[next]?.c||'';
+  const g=!busy&&exp.startsWith(buf)?exp.slice(buf.length):'';
+  live.innerHTML=busy?'':PS+`<span class="c">${esc(buf)}</span><span class="caret"></span><span class="ghost">${esc(g)}</span>`+(!busy&&!buf&&exp?'<span class="hint">   ⏎</span>':'');
+  scroll()}
+function header(i){const s=STEPS[i];add('');add(`# ── <b>Step ${i+1} of ${STEPS.length} · ${s.t}</b> ${'─'.repeat(Math.max(4,40-s.t.length))}`,'cm hr');s.about.forEach(a=>add('# '+esc(a),'cm'))}
+async function typeOut(text,t){buf='';drawLive();await wait(350);for(const ch of text){if(t!==tok)return false;buf+=ch;drawLive();await wait(ch===' '?55:32)}await wait(380);return t===tok}
+async function exec(k,t){
+  const cmd=CMDS[k];busy=true;add(PS+`<span class="c">${esc(cmd.c)}</span>`);buf='';kb.value='';drawLive();
+  step=cmd.s;done.add(step);ui();
+  for(const [kind,a,b,c] of cmd.o){
+    if(t!==tok)return;
+    if(kind==='sp'){const d=add('');const F='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';const t0=Date.now();let f=0;
+      if(spd){while(Date.now()-t0<b/spd){if(t!==tok)return;d.innerHTML=`<span class="k">${F[f++%10]}</span> ${a}<span class="d">…</span>`;await new Promise(r=>setTimeout(r,80))}}
+      if(c)d.innerHTML=c;else d.remove();continue}
+    if(kind==='pb'){add(a);const d=add('');for(let p=0;p<=100;p+=spd?4:100){if(t!==tok)return;const n=Math.round(p/100*36);d.innerHTML=`<span class="k">${'#'.repeat(n)}</span><span class="d">${'-'.repeat(36-n)}</span> ${String(p).padStart(3)}%`;await wait(45)}continue}
+    if(kind==='qa'){const d=add(`<span class="uv">?</span> ${esc(a)} ${b==='yes'?'<span class="d">(Y/n)</span> ':''}`);await wait(650);if(t!==tok)return;d.innerHTML+=`<span class="ok">› ${b}</span>`;await wait(250);continue}
+    if(kind==='vb'){const [p,f,u]=a,n=p+f+u;add(`<div class="vb" role="img" aria-label="${p} passed, ${f} failed${u?`, ${u} not checked`:''}"><span style="width:${p/n*100}%;background:var(--g)"></span><span style="width:${f/n*100}%;background:var(--r)"></span><span style="width:${u/n*100}%;background:var(--y)"></span></div>`)}
+    else if(kind==='art')add(a,'art');else if(kind==='tbl')add(`<div class="tw">${a}</div>`);else if(kind==='d')add(a,'d');else add(a);
+    await wait(kind===''?60:110)}
+  next=k+1;busy=false;
+  if(CMDS[next]&&CMDS[next].first)header(CMDS[next].s);
+  if(!CMDS[next]){add('');add('# <b>Done!</b> '+CFG.done,'cm');add('# Click any step below to watch it again.','cm');auto=false;ui()}
+  drawLive();
+  if(auto&&CMDS[next]){await wait(1100);if(t===tok&&auto)runNext()}}
+async function runNext(){if(busy||!CMDS[next])return;const t=++tok;const exp=CMDS[next].c;
+  if(buf&&exp.startsWith(buf)){const rest=exp.slice(buf.length);for(const ch of rest){if(t!==tok)return;buf+=ch;drawLive();await wait(14)}}
+  else if(!(await typeOut(exp,t)))return;
+  exec(next,t)}
+function jump(i,run=true){tok++;busy=false;buf='';kb.value='';out.innerHTML='';live=null;step=i;next=CMDS.findIndex(c=>c.s===i);
+  header(i);drawLive();ui();
+  if(location.hash!=='#'+STEPS[i].id)history.replaceState(null,'','#'+STEPS[i].id);
+  if(run)runNext()}
+function builtin(line){
+  const t=++tok;add(PS+`<span class="c">${esc(line)}</span>`);buf='';kb.value='';
+  const w=line.trim().split(/\s+/);
+  if(w[0]==='clear'){out.innerHTML='';live=null}
+  else if(w[0]==='help')[['⏎ / Tab','run or complete the suggested command'],['Space','autoplay the rest of the tour'],['← →','previous or next step'],['Ctrl+C','stop'],['clear','clear the screen'],['steps','list the steps']].forEach(([a,b])=>add(`  <span class="k">${a.padEnd(10)}</span>${b}`));
+  else if(w[0]==='steps')STEPS.forEach((s,i)=>add(`  ${String(i+1).padStart(2)}  <span class="k">${s.nm.padEnd(9)}</span><span class="d">${esc(s.cmds[0].c)}</span>`));
+  else if(w[0]==='ls')add(CFG.ls);
+  else if(w[0]==='pwd')add(CFG.pwd);
+  else if(w[0]==='whoami')add('dev');
+  else if(w[0]===CFG.cli&&(!w[1]||w[1]==='help'||w[1]==='--help'))add(CFG.cliHelp);
+  else if(w[0]===CFG.cli){const k=CMDS.findIndex(c=>c.c.split(' ').slice(0,2).join(' ')===w.slice(0,2).join(' '));if(k>=0){out.lastChild.previousSibling.remove();next=k;exec(k,t);return}add(`${CFG.cli}: unknown command '${esc(w[1])}' · try <span class="k">${CFG.cli} --help</span>`)}
+  else add(`zsh: command not found: ${esc(w[0])}`);
+  drawLive()}
+function enter(){if(busy)return;const exp=CMDS[next]?.c||'';
+  if(!buf.trim()||exp.startsWith(buf))runNext();else builtin(buf)}
+function stop(){if(!busy&&!auto)return;tok++;auto=false;busy=false;add('<span class="d">^C</span>');buf='';kb.value='';drawLive();ui()}
+kb.addEventListener('input',()=>{if(busy){kb.value='';return}buf=kb.value;drawLive()});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;
+  if(e.ctrlKey&&e.key.toLowerCase()==='c'){if(!getSelection().toString()){e.preventDefault();stop()}return}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(document.activeElement!==kb&&e.key.length===1&&e.key!==' ')kb.focus();
+  if(e.key==='Enter'){e.preventDefault();enter()}
+  else if(e.key==='Tab'&&document.activeElement===kb){e.preventDefault();const exp=CMDS[next]?.c;if(!busy&&exp&&exp.startsWith(buf)){buf=kb.value=exp;drawLive()}}
+  else if(e.key===' '&&!buf){e.preventDefault();toggleAuto()}
+  else if(e.key==='ArrowRight'&&!buf){e.preventDefault();if(step<STEPS.length-1)jump(step+1)}
+  else if(e.key==='ArrowLeft'&&!buf){e.preventDefault();if(step>0)jump(step-1);else jump(0)}
+  else if(e.key==='Escape')stop()});
+function toggleAuto(){auto=!auto;ui();if(auto&&!busy)runNext()}
+out.addEventListener('click',()=>{if(!getSelection().toString())kb.focus({preventScroll:true})});
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)jump(+b.dataset.i)});
+$('bRun').onclick=()=>{if(busy)return;runNext()};
+$('bAuto').onclick=toggleAuto;
+$('bSpd').onclick=()=>{spd=SPDS[(SPDS.indexOf(spd)+1)%SPDS.length];ui()};
+const tick=()=>{const d=new Date();$('clk').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};tick();setInterval(tick,15000);
+addEventListener('hashchange',()=>{const i=STEPS.findIndex(s=>'#'+s.id===location.hash);if(i>=0&&i!==step)jump(i)});
+const h=STEPS.findIndex(s=>'#'+s.id===location.hash);
+if(h>0)jump(h,false);
+else{
+  const d=new Date(Date.now()-864e5);
+  add(`Last login: ${d.toDateString().slice(0,10)} ${d.toTimeString().slice(0,8)} on ttys002`);
+  CFG.welcome.forEach(x=>add('# '+x,'cm'));
+  add('# Press <b>Enter</b> to run each command, or <b>Space</b> to play it all.','cm');
+  header(0);drawLive();ui()}
+}
+</script>
+</body>
+</html>
