@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kane CLI tour</title>
-<meta name="claude:search" content="A full-screen simulated terminal that replays a Kane CLI session in eight plain steps: install, sign in, test a website in plain English, pick up a value from the page, let AI write test cases, run a saved test, run them all and view step screenshots. Press Enter to run each command or Space to autoplay. It looks like a dark macOS terminal with a tmux-style status bar, like an interactive CLI demo.">
+<meta name="claude:search" content="A full-screen simulated terminal that replays a Kane CLI session following the TestMu AI docs in nine steps: install, sign in and pick a project, run a plain-English objective, store a value, generate, refine and save test cases, author and replay a _test.md, run a tagged suite in parallel, test a mobile app on an emulator, and open the evidence pack. Press Enter to run each command or Space to autoplay. It looks like a dark macOS terminal with a tmux-style status bar, like an interactive CLI demo.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
 <style>
@@ -83,41 +83,47 @@ const ok=s=>`<span class="ok">✓</span> ${s}`,ko=s=>`<span class="ko">✗</span
 const sc=(id,t,v,s)=>['sp',`${id} ${t}`,700+([...id].reduce((x,c)=>x+c.charCodeAt(0),0)*97)%900,`<span class="row"><span>${(v=='p'?ok:v=='f'?ko:uv)(id+' '+t)}</span><span class="tm d">${s}</span></span>`];
 const CFG={
  dir:'~/demo-store',ttl:'dev — kane-cli — ~/demo-store',cli:'kane-cli',pwd:'/Users/dev/demo-store',
- ls:'<span class="w">.testmuai</span>  <span class="w">src</span>  package.json  README.md',
- cliHelp:'kane-cli — test websites by describing them in plain English\n\n  run · generate · testmd · testrun · evidence · login · whoami\n  <span class="d">kane-cli &lt;command&gt; --help for options</span>',
- welcome:['Welcome to the Kane CLI tour. Kane CLI tests websites from plain-English instructions.','This is a sample session on a demo online store.','Press <b>Enter</b> to run each command, or <b>Space</b> to play it all.'],
- done:'You installed Kane CLI, tested a site in plain English, let AI write the tests and ran them all.',
+ ls:'<span class="w">.testmuai</span>  <span class="w">builds</span>  <span class="w">src</span>  package.json  README.md',
+ cliHelp:'kane-cli — natural-language web and mobile-app automation\n\n  login · whoami · config · run · generate · testmd · testrun · evidence · devices · doctor · balance\n  <span class="d">kane-cli &lt;command&gt; --help for options · kane-cli --tui for the interactive mode</span>',
+ welcome:['Welcome to the Kane CLI tour. Kane CLI tests websites and mobile apps from plain-English objectives.','This is a sample session on a demo online store.','Press <b>Enter</b> to run each command, or <b>Space</b> to play it all.'],
+ done:'You installed Kane CLI, ran plain-English objectives, generated and saved test cases, authored and replayed them, ran a suite and opened the evidence.',
  steps:[
- {id:'install',nm:'install',t:'Install Kane CLI',about:['One command installs Kane CLI.','You only need Node.js and Chrome on your computer.'],cmds:[
+ {id:'install',nm:'install',t:'Install Kane CLI',about:['Install with npm (needs Node.js 18 or newer and Google Chrome).','Prefer Homebrew? brew install LambdaTest/kane/kane-cli works too. pnpm is not supported.'],cmds:[
   {c:'npm install -g @testmuai/kane-cli',o:[['pb','downloading @testmuai/kane-cli'],['o','added 1 package in 6s']]},
   {c:'kane-cli --version',o:[['o','0.10.4']]}]},
- {id:'sign-in',nm:'login',t:'Sign in',about:['Sign in with your TestMu AI account.','Your tests and results are kept in a project in Test Manager.'],cmds:[
-  {c:'kane-cli login',o:[['d','opening the sign-in page in your browser…'],['sp','waiting for you to sign in',1400,ok('signed in as <span class="k">dev@example.com</span>')],['qa','Save your tests in project "Demo Store", folder "Smoke tests"?','yes'],['o',ok('project and folder set')]]}]},
- {id:'run',nm:'run',t:'Test a website in plain English',about:['Describe what to check, the way you would tell a teammate.','Kane CLI opens a real browser and does it step by step.'],cmds:[
-  {c:'kane-cli run "Go to demo-store.example.com, search for headphones and verify results appear"',o:[['d','opening Chrome…'],
-   ['sp','step 1',1000,ok('1  opened demo-store.example.com')],['sp','step 2',1000,ok('2  typed "headphones" into the search box')],['sp','step 3',800,ok('3  pressed Enter')],['sp','step 4',1200,ok('4  checked that results appear — 12 products are showing')],
-   ['',''],['o','<span class="ok b">● Passed</span>  · 4 steps · 18s'],['d','  full details and screenshots are in your KaneAI dashboard']]}]},
- {id:'store',nm:'remember',t:'Pick up a value from the page',about:['Say "store … as" and Kane CLI keeps what it finds.','Handy for prices, order numbers or confirmation messages.'],cmds:[
-  {c:'kane-cli run "Open the first headphones result and store its price as \'price\'"',o:[['d','opening Chrome…'],
-   ['sp','step 1',1000,ok('1  opened the first result: Wave Pro Headphones')],['sp','step 2',1100,ok('2  found the price and stored it')],
-   ['',''],['o','<span class="ok b">● Passed</span>  · 2 steps · 11s'],['',''],['tbl','<table><tr><th>what was found</th><th>value</th></tr><tr><td class="k">price</td><td>$79.99</td></tr></table>']]}]},
- {id:'generate',nm:'generate',t:'Let AI write the test cases',about:['Describe a feature in one line and Kane CLI writes the test cases for you.','No browser is needed for this part.'],cmds:[
-  {c:'kane-cli generate "checkout on the demo store"',o:[['sp','thinking about checkout',1600,'Kane CLI wrote <span class="k">3 scenarios</span> with 7 test cases:'],['',''],
-   ['o','<span class="b">Guest checkout</span>'],['o','  <span class="ok">positive</span>  pay as a guest with a valid card'],['o','  <span class="ko">negative</span>  a declined card shows an error'],['o','  <span class="uv">edge</span>      an empty cart cannot go to checkout'],
-   ['o','<span class="b">Discount codes</span>'],['o','  <span class="ok">positive</span>  a valid code lowers the total'],['o','  <span class="ko">negative</span>  an expired code shows an error'],
-   ['o','<span class="b">Delivery address</span>'],['o','  <span class="ok">positive</span>  a saved address is filled in'],['o','  <span class="ko">negative</span>  a missing postcode is flagged'],
-   ['',''],['d','  want changes? add --refine with what to change · keep them: --save']]},
-  {c:'kane-cli generate --save --req r_7f2c',o:[['sp','saving',900,ok('saved 7 tests to <span class="k">.testmuai/tests/</span>')]]}]},
- {id:'testmd',nm:'saved-test',t:'Run a saved test',about:['A saved test is a plain text file you can read and edit.','The first run uses AI. After that it replays from memory: faster and free.'],cmds:[
-  {c:'cat .testmuai/tests/guest_checkout_test.md',o:[['d','---'],['d','mode: testing'],['d','---'],['o','<span class="b"># Guest checkout</span>'],['',''],['o','<span class="k">## Add headphones to the cart</span>'],['o','Open demo-store.example.com and add Wave Pro Headphones to the cart.'],['',''],['o','<span class="k">## Pay as a guest</span>'],['o','Check out as a guest and pay with the test card.'],['o','Verify the page says "Thank you for your order".']]},
-  {c:'kane-cli testmd run .testmuai/tests/guest_checkout_test.md',o:[['d','first run: Kane CLI works out each step and saves it'],['sp','step 1',1000,ok('1  added Wave Pro Headphones to the cart')],['sp','step 2',1200,ok('2  checked out as a guest and paid')],['sp','step 3',900,ok('3  checked: "Thank you for your order" is shown')],['',''],['o','<span class="ok b">● Passed</span>  · 3 steps · 41s · steps saved for replay']]},
-  {c:'kane-cli testmd run .testmuai/tests/guest_checkout_test.md ',o:[['d','replaying 3 saved steps — no AI needed'],['sp','replaying',1300,ok('3 of 3 steps replayed')],['',''],['o','<span class="ok b">● Passed</span>  · 9s · <span class="ok">4× faster</span>']]}]},
- {id:'testrun',nm:'run-all',t:'Run all your tests together',about:['Run the whole folder in one go.','You get one summary and one record of everything that happened.'],cmds:[
-  {c:'kane-cli testrun run .testmuai/tests',o:[['o','running 7 tests…'],['',''],
-   sc('T-1','pay as a guest with a valid card','p','9s'),sc('T-2','a declined card shows an error','p','8s'),sc('T-3','an empty cart cannot go to checkout','p','5s'),sc('T-4','a valid code lowers the total','p','7s'),sc('T-5','an expired code shows an error','f','7s'),sc('T-6','a saved address is filled in','p','6s'),sc('T-7','a missing postcode is flagged','p','6s'),
-   ['',''],['vb',[6,1,0]],['o','<span class="ok">6 passed</span> · <span class="ko">1 failed</span>'],['d','  T-5: no error appeared for the expired code "SUMMER23"']]}]},
- {id:'evidence',nm:'evidence',t:'See screenshots of every step',about:['Every run keeps a screenshot and log of each step.','Open them in your browser to see exactly what happened.'],cmds:[
-  {c:'kane-cli evidence serve .testmuai/evidence/checkout.evidence',o:[['o','<span class="ok">●</span> viewer  <span class="k">https://evidence.lambdatest.com/?pack=…</span>'],['d','  runs only on your computer · nothing is uploaded'],['d','  press Ctrl+C to stop']]}]}
+ {id:'sign-in',nm:'login',t:'Sign in and pick a project',about:['Sign in with your TestMu AI account. --oauth opens your browser.','Runs upload to Test Manager, so pick the project and folder they go to.'],cmds:[
+  {c:'kane-cli login --oauth',o:[['d','opening the sign-in page in your browser…'],['sp','waiting for you to sign in',1400,ok('signed in as <span class="k">dev@example.com</span>')]]},
+  {c:'kane-cli whoami',o:[['o','<span class="k">dev@example.com</span> · profile default · org Acme'],['d','  credentials: ~/.testmuai/kaneai/profiles/default/prod/credentials']]},
+  {c:'kane-cli config project',o:[['qa','Project','Demo Store'],['o',ok('project set')]]},
+  {c:'kane-cli config folder',o:[['qa','Folder','Smoke tests'],['o',ok('folder set')]]}]},
+ {id:'run',nm:'run',t:'Test a website in plain English',about:['Describe what to do and what to check, the way you would tell a teammate. End with a check.','Kane CLI opens a real Chrome and works through it step by step.'],cmds:[
+  {c:'kane-cli run "Search for headphones and verify results appear" --url https://demo-store.example.com',o:[['d','opening Chrome…'],
+   ['sp','step 1',1000,ok('1  opened https://demo-store.example.com')],['sp','step 2',1000,ok('2  typed "headphones" into the search box')],['sp','step 3',800,ok('3  pressed Enter')],['sp','step 4',1200,ok('4  verified results appear — 12 products are showing')],
+   ['',''],['o','Status   <span class="ok b">PASSED</span>'],['o','Steps    4 · Duration 18s · Credits 4'],['o','ShareLink <span class="k">https://kaneai.lambdatest.com/share/…</span>'],['d','  uploaded to Test Manager · exit code 0']]}]},
+ {id:'store',nm:'store',t:'Pick up a value from the page',about:['Say "store … as \'name\'" and Kane CLI keeps what it finds.','Handy for prices, order numbers or confirmation messages you check later.'],cmds:[
+  {c:'kane-cli run "Open the first headphones result and store its price as \'price\'" --url https://demo-store.example.com',o:[['d','opening Chrome…'],
+   ['sp','step 1',1000,ok('1  opened the first result: Wave Pro Headphones')],['sp','step 2',1100,ok('2  stored the price as <span class="k">price</span>')],
+   ['',''],['o','Status   <span class="ok b">PASSED</span>'],['o','Steps    2 · Duration 11s · Credits 2'],['',''],['tbl','<table><tr><th>stored</th><th>value</th></tr><tr><td class="k">price</td><td>$79.99</td></tr></table>']]}]},
+ {id:'generate',nm:'generate',t:'Let AI write the test cases',about:['Describe a feature in one line and Kane CLI writes scenarios and test cases. No browser is needed.','Each request gets an id. Use it with --refine to change the cases and --save to write them as _test.md files.'],cmds:[
+  {c:'kane-cli generate "checkout flow on the demo store"',o:[['sp','generating',1600,'request <span class="k">23271</span> · 3 scenarios · 7 test cases'],['',''],
+   ['o','<span class="b">S1 Guest checkout</span>'],['o','  pay as a guest with a valid card'],['o','  a declined card shows an error'],['o','  an empty cart cannot go to checkout'],
+   ['o','<span class="b">S2 Discount codes</span>'],['o','  a valid code lowers the total'],['o','  an expired code shows an error'],
+   ['o','<span class="b">S3 Delivery address</span>'],['o','  a saved address is filled in'],['o','  a missing postcode is flagged']]},
+  {c:'kane-cli generate "also cover an out-of-stock item" --refine --req 23271',o:[['sp','refining request 23271',1300,ok('added 1 case to S1 Guest checkout · 8 test cases')]]},
+  {c:'kane-cli generate --save --req 23271',o:[['sp','saving',900,ok('saved 8 tests to <span class="k">.testmuai/tests/checkout-23271/</span>')],['d','  only Functional cases are saved · e.g. guest-checkout/pay-with-a-valid-card_test.md']]}]},
+ {id:'testmd',nm:'testmd',t:'Run a saved test',about:['A saved test is a plain _test.md file you can read and edit.','The first run authors it with AI and saves recordings. Later runs replay them: faster and cheaper.'],cmds:[
+  {c:'cat .testmuai/tests/checkout-23271/guest-checkout/pay-with-a-valid-card_test.md',o:[['d','---'],['d','url: https://demo-store.example.com'],['d','tags: [smoke]'],['d','---'],['o','<span class="b"># Pay as a guest with a valid card</span>'],['',''],['o','Add Wave Pro Headphones to the cart.'],['o','Check out as a guest and pay with the test card.'],['o','Verify the page says "Thank you for your order".']]},
+  {c:'kane-cli testmd run .testmuai/tests/checkout-23271/guest-checkout/pay-with-a-valid-card_test.md',o:[['d','first run: authoring each step and saving recordings'],['sp','step 1',1000,ok('1  added Wave Pro Headphones to the cart')],['sp','step 2',1200,ok('2  checked out as a guest and paid')],['sp','step 3',900,ok('3  verified "Thank you for your order" is shown')],['',''],['o','<span class="ok b">PASSED</span> · 3 steps · 41s'],['d','  result: output-pay-with-a-valid-card/Result.md · evidence: .testmuai/evidence/']]},
+  {c:'kane-cli testmd run .testmuai/tests/checkout-23271/guest-checkout/pay-with-a-valid-card_test.md',o:[['d','replaying 3 recorded steps'],['sp','replaying',1300,ok('3 of 3 steps replayed')],['',''],['o','<span class="ok b">PASSED</span> · 3 steps · 9s · <span class="ok">4× faster</span>']]}]},
+ {id:'testrun',nm:'testrun',t:'Run a suite together',about:['Pick tests by tag or path and run them in parallel. They do not need to be authored first.','You get one summary and one evidence pack for the whole run.'],cmds:[
+  {c:'kane-cli testrun run --tags smoke --parallel 4 --headless',o:[['o','preflight: 8 tests · 1 replay · 7 author'],['o','running 8 tests, 4 at a time…'],['',''],
+   sc('S1','pay as a guest with a valid card','p','9s'),sc('S1','a declined card shows an error','p','8s'),sc('S1','an empty cart cannot go to checkout','p','5s'),sc('S1','an out-of-stock item cannot be added','p','6s'),sc('S2','a valid code lowers the total','p','7s'),sc('S2','an expired code shows an error','f','7s'),sc('S3','a saved address is filled in','p','6s'),sc('S3','a missing postcode is flagged','p','6s'),
+   ['',''],['vb',[7,1,0]],['o','<span class="ok">7 passed</span> · <span class="ko">1 failed</span> · 0 broken · 0 skipped · 1m 02s'],['d','  S2: no error appeared for the expired code "SUMMER23"'],['o',ok('evidence pack: <span class="k">.testmuai/evidence/9c41…e7.evidence</span>')],['d','  exit code 1 (a member failed)']]}]},
+ {id:'mobile',nm:'mobile',t:'Test a mobile app',about:['The same objectives work on apps: --target emulator (Android) or simulator (iOS) on a Mac with Apple Silicon,','or android / ios for real cloud devices. Every mobile run needs --app.'],cmds:[
+  {c:'kane-cli doctor --target emulator',o:[['o',ok('Android SDK found · ~/Library/Android/sdk')],['o',ok('AVD kane_pixel (arm64-v8a) ready')]]},
+  {c:'kane-cli run "Add the first item to the cart" --target emulator --app ./builds/app-debug.apk',o:[['d','booting kane_pixel · installing app-debug.apk…'],['sp','step 1',1100,ok('1  opened the first item')],['sp','step 2',1000,ok('2  tapped Add to cart')],['sp','step 3',900,ok('3  verified the cart badge shows 1')],['',''],['o','Status   <span class="ok b">PASSED</span>'],['o','Steps    3 · Duration 34s · Credits 3']]}]},
+ {id:'evidence',nm:'evidence',t:'Open the evidence',about:['Every run seals an evidence pack: the test, the result, a screenshot of each step,','console and network logs, and failure records. Open it in your browser to see what happened.'],cmds:[
+  {c:'kane-cli evidence serve',o:[['o','serving .testmuai/evidence/9c41…e7.evidence'],['o','<span class="ok">●</span> viewer  <span class="k">http://localhost:4173</span>'],['d','  8 tests · step screenshots · console and network logs · 1 failure record'],['d','  press Ctrl+C to stop']]}]}
  ]};
 const STEPS=CFG.steps;
 const CMDS=[];STEPS.forEach((s,i)=>s.cmds.forEach((c,j)=>CMDS.push({...c,s:i,first:j===0})));
